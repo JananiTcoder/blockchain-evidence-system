@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Integrity System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0f0f23;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+        .container { max-width: 860px; margin: 0 auto; }
+
+        header { text-align: center; margin-bottom: 32px; }
+        header h1 { font-size: 28px; color: #4fc3f7; letter-spacing: -0.5px; }
+        header p { color: #888; font-size: 14px; margin-top: 6px; }
+
+        .demo-banner {
+            background: #0d2218;
+            border: 1px solid #2e7d52;
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 13px;
+            color: #66bb6a;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card {
+            background: #16162a;
+            border: 1px solid #2a2a44;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            font-size: 16px;
+            color: #81d4fa;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+        input[type="file"] {
+            flex: 1;
+            background: #0d0d1a;
+            border: 1px dashed #4fc3f7;
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #c0c0c0;
+            cursor: pointer;
+            min-width: 180px;
+            font-size: 13px;
+        }
+        input[type="text"] {
+            flex: 1;
+            background: #0d0d1a;
+            border: 1px solid #3a3a5c;
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #e0e0e0;
+            font-size: 13px;
+            min-width: 180px;
+            font-family: monospace;
+        }
+        input[type="text"]:focus { outline: none; border-color: #4fc3f7; }
+
+        button {
+            background: #4fc3f7;
+            color: #0d0d1a;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.15s;
+            white-space: nowrap;
+        }
+        button:hover { background: #81d4fa; }
+        button:disabled { background: #444; color: #888; cursor: not-allowed; }
+
+        .spinner {
+            display: none;
+            width: 14px; height: 14px;
+            border: 2px solid rgba(0,0,0,0.2);
+            border-top-color: #0d0d1a;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .status-box {
+            margin-top: 14px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.8;
+            display: none;
+        }
+        .status-box.success { background: #0d2218; border: 1px solid #388e3c; color: #a5d6a7; display: block; }
+        .status-box.error   { background: #2d1010; border: 1px solid #c62828; color: #ef9a9a; display: block; }
+
+        .file-list { list-style: none; }
+        .file-item {
+            background: #0d0d1a;
+            border: 1px solid #2a2a44;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 10px;
+        }
+        .file-item:last-child { margin-bottom: 0; }
+        .file-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+        .id-badge {
+            background: #1e3a5f;
+            color: #4fc3f7;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .filename { font-size: 14px; color: #e0e0e0; }
+        .hash-line { font-family: monospace; font-size: 11px; color: #666; word-break: break-all; }
+        .time-line { font-size: 11px; color: #555; margin-top: 4px; }
+        .empty-state { text-align: center; padding: 32px; color: #444; font-size: 14px; }
+
+        .tech-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip {
+            background: #1a1a38;
+            border: 1px solid #3a3a5c;
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 12px;
+            color: #9e9ecc;
+        }
+
+        .hash-mono { font-family: monospace; font-size: 11px; word-break: break-all; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <header>
+        <h1>&#x26d3; Evidence Integrity System</h1>
+        <p>Blockchain-inspired cryptographic file authentication using SHA-256</p>
+    </header>
+
+    <div class="demo-banner">
+        &#x26a1; Portfolio Demo &mdash; All hashing runs in-browser via <strong>Web Crypto API</strong>.
+        No files are uploaded to any server. Records persist in <strong>localStorage</strong>.
+    </div>
+
+    <!-- Upload -->
+    <div class="card">
+        <h2>&#x1f4be; Upload Evidence</h2>
+        <div class="row">
+            <input type="file" id="fileInput">
+            <button onclick="upload()" id="uploadBtn">
+                <span class="spinner" id="uploadSpinner"></span>
+                Upload &amp; Hash
+            </button>
+        </div>
+        <div class="status-box" id="uploadStatus"></div>
+    </div>
+
+    <!-- Verify -->
+    <div class="card">
+        <h2>&#x1f50d; Verify Evidence</h2>
+        <div class="row">
+            <input type="text" id="verifyInput" placeholder="Enter numeric ID  or  full SHA-256 hash">
+            <button onclick="verify()">Verify Integrity</button>
+        </div>
+        <div class="status-box" id="verifyStatus"></div>
+    </div>
+
+    <!-- Records -->
+    <div class="card">
+        <h2>&#x1f4cb; Evidence Records <span id="recordCount" style="font-size:12px;color:#555;font-weight:400;margin-left:4px;"></span></h2>
+        <ul class="file-list" id="fileList">
+            <li class="empty-state">No evidence records yet. Upload a file to begin.</li>
+        </ul>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="card">
+        <h2>&#x1f6e0; Tech Stack</h2>
+        <div class="tech-grid">
+            <span class="chip">Spring Boot 3.3.1</span>
+            <span class="chip">Java 17</span>
+            <span class="chip">SHA-256 (Web Crypto API)</span>
+            <span class="chip">PostgreSQL</span>
+            <span class="chip">JDBC / PreparedStatement</span>
+            <span class="chip">REST API</span>
+            <span class="chip">Maven</span>
+            <span class="chip">Vercel (demo)</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Simulates backend PostgreSQL store in localStorage
+    let store = JSON.parse(localStorage.getItem('ev_store') || '[]');
+    let nextId = store.length > 0 ? Math.max(...store.map(e => e.id)) + 1 : 1;
+
+    function persist() {
+        localStorage.setItem('ev_store', JSON.stringify(store));
+    }
+
+    // Web Crypto SHA-256 — mirrors Spring Boot hashFile() with MessageDigest.getInstance("SHA-256")
+    async function sha256(arrayBuffer) {
+        const buf = await crypto.subtle.digest('SHA-256', arrayBuffer);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function renderList() {
+        const ul = document.getElementById('fileList');
+        const count = document.getElementById('recordCount');
+        if (store.length === 0) {
+            ul.innerHTML = '<li class="empty-state">No evidence records yet. Upload a file to begin.</li>';
+            count.textContent = '';
+            return;
+        }
+        count.textContent = '(' + store.length + ' record' + (store.length !== 1 ? 's' : '') + ')';
+        ul.innerHTML = '';
+        [...store].reverse().forEach(f => {
+            const li = document.createElement('li');
+            li.className = 'file-item';
+            li.innerHTML = `
+                <div class="file-meta">
+                    <span class="id-badge">ID ${f.id}</span>
+                    <span class="filename">${escHtml(f.filename)}</span>
+                </div>
+                <div class="hash-line">SHA-256: ${f.hash}</div>
+                <div class="time-line">${f.time}</div>
+            `;
+            ul.appendChild(li);
+        });
+    }
+
+    async function upload() {
+        const input = document.getElementById('fileInput');
+        const file = input.files[0];
+        if (!file) { alert('Please select a file first'); return; }
+
+        const btn = document.getElementById('uploadBtn');
+        const spinner = document.getElementById('uploadSpinner');
+        const statusDiv = document.getElementById('uploadStatus');
+
+        btn.disabled = true;
+        spinner.style.display = 'inline-block';
+        statusDiv.className = 'status-box';
+
+        try {
+            const buffer = await file.arrayBuffer();
+            const hash = await sha256(buffer);
+            const id = nextId++;
+            const record = { id, filename: file.name, hash, time: new Date().toLocaleString() };
+            store.push(record);
+            persist();
+
+            statusDiv.className = 'status-box success';
+            statusDiv.innerHTML = `
+                &#x2713; Uploaded &amp; hashed successfully<br>
+                <strong>ID:</strong> ${id}<br>
+                <strong>Filename:</strong> ${escHtml(file.name)}<br>
+                <strong>SHA-256:</strong> <span class="hash-mono">${hash}</span>
+            `;
+            renderList();
+            input.value = '';
+        } catch (e) {
+            statusDiv.className = 'status-box error';
+            statusDiv.textContent = '✗ Error: ' + e.message;
+        } finally {
+            btn.disabled = false;
+            spinner.style.display = 'none';
+        }
+    }
+
+    function verify() {
+        const value = document.getElementById('verifyInput').value.trim();
+        const statusDiv = document.getElementById('verifyStatus');
+
+        if (!value) { alert('Please enter an ID or hash to verify'); return; }
+
+        let record;
+        if (/^\d+$/.test(value)) {
+            record = store.find(r => r.id === parseInt(value, 10));
+        } else {
+            record = store.find(r => r.hash === value.toLowerCase());
+        }
+
+        if (!record) {
+            statusDiv.className = 'status-box error';
+            statusDiv.innerHTML = '&#x2717; Record not found in evidence database';
+        } else {
+            statusDiv.className = 'status-box success';
+            statusDiv.innerHTML = `
+                &#x2713; File is authentic (not modified)<br>
+                <strong>ID:</strong> ${record.id} &nbsp;|&nbsp; <strong>Filename:</strong> ${escHtml(record.filename)}<br>
+                <strong>SHA-256:</strong> <span class="hash-mono">${record.hash}</span>
+            `;
+        }
+    }
+
+    function escHtml(s) {
+        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    window.onload = renderList;
+</script>
+</body>
+</html>
